@@ -1,0 +1,24 @@
+{
+  "name": "muse-slack-bridge",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env bridge.mjs",
+    "muse:chat": "node --env-file-if-exists=.env muse-chat.mjs",
+    "slack:watch": "node --env-file-if-exists=.env slack-socket.mjs",
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "node worker-deploy.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@slack/socket-mode": "3.2.0",
+    "muse-client": "0.4.0",
+    "proper-lockfile": "4.1.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

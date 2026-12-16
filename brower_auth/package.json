@@ -1,0 +1,15 @@
+{
+  "name": "muse-slack-browser-auth",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node setup-browser.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "libsodium-wrappers": "0.7.15"
+  }
+}
