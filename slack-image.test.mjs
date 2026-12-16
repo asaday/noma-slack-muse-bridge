@@ -37,6 +37,25 @@ const event = {
 const scope = { team: "T123", channels: null, ignoreUsers: new Set() };
 const image = { mime_type: "image/png", data_base64: "iVBORw0KGgo=" };
 
+test("uses the configured Slack prompt without changing the post JSON", async () => {
+  const post = JSON.stringify({ channel: "C123", text: "First line\nSecond line" });
+  const fallback =
+    "New Slack message. The text field contains an external post. Reply in the channel specified by the channel field.";
+  for (const [prompt, expected] of [
+    [undefined, fallback],
+    [" \n ", fallback],
+    [
+      " Summarize this post.\nDo not reply. ",
+      "Summarize this post.\nDo not reply.",
+    ],
+  ]) {
+    const { request } = await musePayload(post, undefined, undefined, undefined, {
+      prompt,
+    });
+    assert.equal(request.message, `${expected}\n${post}`);
+  }
+});
+
 test("sends an image-only post as a separate Muse JSON image field", async () => {
   assert.equal(slackMessage(event, scope), null);
   const { message } = slackMessage(event, { ...scope, imageEnabled: true });
@@ -45,9 +64,11 @@ test("sends an image-only post as a separate Muse JSON image field", async () =>
     "side",
     "test",
     undefined,
-    async (attachment) => {
-      assert.deepEqual(attachment, slackImage([file]));
-      return image;
+    {
+      download: async (attachment) => {
+        assert.deepEqual(attachment, slackImage([file]));
+        return image;
+      },
     },
   );
   assert.equal(result.request.session_id, "side");
@@ -70,7 +91,7 @@ test("preserves the caption with an image and falls back to text on failure", as
     undefined,
     "test",
     undefined,
-    async () => image,
+    { download: async () => image },
   );
   assert.match(ok.request.message, /caption/);
   assert.deepEqual(ok.request.image, image);
@@ -82,7 +103,7 @@ test("preserves the caption with an image and falls back to text on failure", as
     undefined,
     "test",
     undefined,
-    fail,
+    { download: fail },
   );
   assert.match(result.request.message, /caption/);
   assert.equal(result.request.image, undefined);
@@ -93,7 +114,7 @@ test("preserves the caption with an image and falls back to text on failure", as
       undefined,
       "test",
       undefined,
-      fail,
+      { download: fail },
     ),
     { request: null, imageError: "network" },
   );

@@ -1,16 +1,16 @@
-# Muse ブラウザ初回認証
+# Set Up Muse Credentials in a Browser
 
-Node.js 24以降が必要です。プロジェクト直下の `.muse-auth/` に使用する端末認証情報（`identity.json`、`pairing.json`、`sdk_token`）がそろっている場合は、この手順を飛ばして [ブリッジの設定](../README.md) に進めます。新規に認証する場合は、まだ存在しないディレクトリを保存先に指定してください。
+You need Node.js 24 or later. If the device credentials you want to use (`identity.json`, `pairing.json`, and `sdk_token`) already exist in `.muse-auth/` at the project root, skip this setup and go to the [bridge configuration](../README.md#create-the-bridge-configuration-file). For a new setup, choose a destination directory that does not already exist.
 
-運用対象のMuseアカウントで[公式ページ](https://gadgets.muse.ai/settings/sdk-tokens)から Gadget SDKトークンを発行し、`brower_auth/` で次を実行します。
+Create a Gadget SDK token on the [official Muse page](https://gadgets.muse.ai/settings/sdk-tokens) for the account the bridge will use, then run the following from `brower_auth/`:
 
 ```sh
 npm ci --ignore-scripts
 npm start -- ../.muse-auth
 ```
 
-ターミナルに表示されたリンクを、コマンドを実行したPCのブラウザで開きます。SDKトークンを入力し、画面の案内に沿って本人確認を進めてください。ローカルの認証画面からMuseの認証APIを呼び出します。パスワードや確認コードは保存しません。ターミナルに表示された認証用リンクは共有しないでください。
+Open the link printed in the terminal in a browser on the same computer. Enter the SDK token and follow the on-screen instructions to verify your identity. The local setup tool sends authentication requests to the Muse API. It does not store passwords or verification codes. Do not share the setup link printed in the terminal.
 
-認証が成功すると、上のコマンドではプロジェクト直下の `.muse-auth/` に端末認証情報が保存されます。既存の認証情報は上書きされません。保存した認証情報は第三者と共有せず、Gitにコミットしないでください。
+After successful authentication, the command above saves the device credentials in `.muse-auth/` at the project root. It does not overwrite existing credentials. Do not share saved credentials or commit them to Git.
 
-次は [ブリッジの設定](../README.md) に進みます。認証アプリを起動したままにする必要はありません。
+Next, [configure the bridge](../README.md#create-the-bridge-configuration-file). You do not need to keep the setup tool running.

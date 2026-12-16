@@ -25,7 +25,7 @@ async function watchReply(client, text, sessionId, shutdown) {
   read.catch(() => {});
   try {
     const ack = await client.sendMessage(text, { sessionId, signal });
-    console.error("Museが投稿を受理しました。");
+    console.error("Muse accepted the message.");
     capture(turn.acknowledge(ack));
     await read.catch((error) => {
       if (!reply) throw error;
@@ -47,7 +47,7 @@ async function main() {
   });
   if (values.help) {
     console.log(
-      "npm run muse:chat -- [--session ID] [--send-only] (終了: /quit)",
+      "npm run muse:chat -- [--session ID] [--send-only] (exit: /quit)",
     );
     return;
   }
@@ -81,7 +81,7 @@ async function main() {
       const text = line.trim();
       if (shutdown.signal.aborted || text === "/quit") break;
       if (text && !values["send-only"]) {
-        console.error("Museへ送信し、返信イベントを待っています…（最大20秒）");
+        console.error("Sending to Muse and waiting for a reply event (up to 20 seconds)...");
         try {
           const reply = await watchReply(
             client,
@@ -92,37 +92,37 @@ async function main() {
           if (reply) {
             if (!reply.bound)
               console.error(
-                "同じチャットで受信した返信（送信との関連IDなし）:",
+                "Reply received in the same chat (no ID linking it to the sent message):",
               );
             console.log(reply.text.trim() ? reply.text : reply.streamed);
           } else if (!shutdown.signal.aborted)
-            console.error("表示できる返信はありませんでした。");
+            console.error("No reply to display.");
         } catch (error) {
           if (shutdown.signal.aborted) break;
           console.error(
             error instanceof MuseHttpError
-              ? `Museの応答: HTTP ${error.status}`
-              : "返信を取得できませんでした。再送する前にMuseアプリ側を確認してください。",
+              ? `Muse response: HTTP ${error.status}`
+              : "Could not retrieve a reply. Check the Muse app before resending.",
           );
         }
         if (!input.closed) input.prompt();
         continue;
       }
       if (text && values["send-only"]) {
-        console.error("Museへ送信し、受理を確認しています…");
+        console.error("Sending to Muse and waiting for acknowledgment...");
         try {
           await client.sendMessage(text, {
             sessionId,
             signal: shutdown.signal,
           });
-          console.log("Museが投稿を受理しました（返信は待ちません）。");
+          console.log("Muse accepted the message (not waiting for a reply).");
         } catch (error) {
           if (shutdown.signal.aborted) break;
           if (error instanceof MuseHttpError)
-            console.error(`Museの送信応答: HTTP ${error.status}`);
+            console.error(`Muse send response: HTTP ${error.status}`);
           else
             console.error(
-              "Museから受理を確認できませんでした。再送する前にアプリ側を確認してください。",
+              "Could not confirm that Muse accepted the message. Check the Muse app before resending.",
             );
         }
         if (!input.closed) input.prompt();
@@ -142,7 +142,7 @@ async function main() {
 
 main().catch(() => {
   console.error(
-    "Museチャットに接続または送信できません。設定、認証情報、ブリッジの起動状態を確認してください。",
+    "Could not connect to Muse chat or send a message. Check the settings, credentials, and whether the bridge is running.",
   );
   process.exitCode = 1;
 });

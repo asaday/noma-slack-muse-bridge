@@ -9,6 +9,7 @@ const variableNames = [
   "SLACK_IGNORE_USER_IDS",
   "SLACK_VERIFIED_MUSE_DM_IDS",
   "MUSE_SESSION_ID",
+  "MUSE_SLACK_PROMPT",
 ];
 
 try {
@@ -40,7 +41,7 @@ try {
   process.exitCode = result.status ?? 1;
 } catch {
   console.error(
-    "デプロイできません。.env の Slack 設定、MUSE_SESSION_ID、Wrangler のインストールを確認してください。",
+    "Deployment failed. Check the Slack settings and MUSE_SESSION_ID in .env, and verify that Wrangler is installed.",
   );
   process.exitCode = 1;
 }

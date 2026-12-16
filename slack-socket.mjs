@@ -13,7 +13,7 @@ export { slackSettings } from "./bridge-core.mjs";
 export function createSlackSocket(onEvent) {
   const token = process.env.SLACK_APP_TOKEN?.trim();
   if (!/^xapp-[A-Za-z0-9-]+$/.test(token ?? ""))
-    throw new Error("SLACK_APP_TOKEN の形式を確認してください。");
+    throw new Error("Check the format of SLACK_APP_TOKEN.");
   const slack = new SocketModeClient({
     appToken: token,
     logLevel: LogLevel.ERROR,
@@ -27,7 +27,7 @@ export function createSlackSocket(onEvent) {
       if (type === "events_api") onEvent(body);
       await ack();
     } catch {
-      console.error("Slackイベントを処理またはACKできませんでした。");
+      console.error("Could not process or acknowledge the Slack event.");
     }
   });
   return slack;
@@ -44,12 +44,12 @@ async function watch() {
     if (event) {
       received++;
       console.log(
-        `${new Date().toISOString()} Slack受信 #${received}: ${body.event.channel} ${event.key} ${typeof body.event.text === "string" && body.event.text.trim() ? slackPreview(body.event.text) : "(画像のみ)"}`,
+        `${new Date().toISOString()} Slack received #${received}: ${body.event.channel} ${event.key} ${typeof body.event.text === "string" && body.event.text.trim() ? slackPreview(body.event.text) : "(image only)"}`,
       );
     } else {
       const reason = slackSkipReason(body, settings);
       if (reason !== "outside-scope")
-        console.log(`Slack受信 ${body.event.channel}: skipped (${reason})`);
+        console.log(`Slack received ${body.event.channel}: skipped (${reason})`);
     }
   });
   let stop;
@@ -74,7 +74,7 @@ if (
 ) {
   watch().catch(() => {
     console.error(
-      "Slack受信を開始できません。トークンファイル、ワークスペースID、チャンネルIDを確認してください。",
+      "Could not start receiving Slack events. Check the app token, workspace ID, and channel IDs.",
     );
     process.exitCode = 1;
   });

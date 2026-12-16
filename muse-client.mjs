@@ -93,7 +93,7 @@ export async function openMuseAccount(
             if (!fromEnv) await saveCredentials(updated, directory);
             else
               console.warn(
-                "Muse認証が更新されました。環境変数は自動更新されません。",
+                "Muse credentials were refreshed. Environment variables are not updated automatically.",
               );
           },
           onWarning: () =>

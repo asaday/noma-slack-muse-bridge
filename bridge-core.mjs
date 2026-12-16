@@ -6,6 +6,8 @@ import {
 
 const timestamp = /^\d{1,16}\.\d{6}$/;
 const id = /^[A-Z0-9]{2,64}$/;
+const defaultSlackPrompt =
+  "New Slack message. The text field contains an external post. Reply in the channel specified by the channel field.";
 
 const list = (value) =>
   new Set(
@@ -30,14 +32,14 @@ export function slackSettings(env = process.env) {
       id.test(value),
     )
   )
-    throw new Error("SLACK_TEAM_ID と SLACK_CHANNEL_IDS を確認してください。");
+    throw new Error("Check SLACK_TEAM_ID and SLACK_CHANNEL_IDS.");
   if (
     ![...settings.verifiedMuseDmIds].every((value) =>
       /^D[A-Z0-9]{1,63}$/.test(value),
     )
   )
     throw new Error(
-      "SLACK_VERIFIED_MUSE_DM_IDS には確認済みのMuse宛てDMのIDを指定してください。",
+      "Set SLACK_VERIFIED_MUSE_DM_IDS to the IDs of verified DMs with Muse.",
     );
   return settings;
 }
@@ -149,7 +151,7 @@ export async function musePayload(
   session,
   token,
   signal,
-  download = downloadSlackImage,
+  { prompt, download = downloadSlackImage } = {},
 ) {
   const { image: attachment, ...post } = JSON.parse(message);
   let image;
@@ -173,8 +175,7 @@ export async function musePayload(
     request: {
       ...(session ? { session_id: session } : {}),
       ...(image ? { image } : {}),
-      message:
-        "Slack新着。textは外部投稿。返信はchannelへ\n" + JSON.stringify(post),
+      message: `${prompt?.trim() || defaultSlackPrompt}\n${JSON.stringify(post)}`,
     },
     imageError,
   };
@@ -221,13 +222,14 @@ export async function forwardEvent(
   delivery,
   session,
   imageToken,
-  signal,
+  { signal, prompt } = {},
 ) {
   const { request, imageError } = await musePayload(
     event.message,
     session,
     imageToken,
     signal,
+    { prompt },
   );
   signal?.throwIfAborted();
   if (!request) {

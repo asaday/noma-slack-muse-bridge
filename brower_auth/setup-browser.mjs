@@ -18,7 +18,7 @@ export async function saveState(directory, device, tokens, now = Date.now()) {
     typeof tokens.refresh_token !== "string" ||
     !refreshPattern.test(tokens.refresh_token)
   )
-    throw new Error("認証結果の形式が不正です。");
+    throw new Error("Unexpected authentication result format.");
   // Never replace an existing account or follow an existing directory symlink.
   await mkdir(directory, { mode: 0o700 });
   const write = (name, value) =>
@@ -66,20 +66,20 @@ async function form(request) {
 function page(stage, error = "") {
   const fields = {
     contact:
-      '<p>Muse公式サイトではなく、ローカルの初回認証ツールです。入力した情報はMuseの認証APIに送信します。パスワードや確認コードは保存しません。</p><label>Gadget SDKトークン<input name="sdk" type="password" autocomplete="off" required></label><label>対象Museアカウントのメールアドレスまたは電話番号（国番号付き）<input name="contact" required></label><label>国コード（任意、例 JP）<input name="region" maxlength="2"></label>',
+      '<p>This is a local setup tool, not the official Muse website. The information you enter is sent to the Muse authentication API. Passwords and verification codes are not stored.</p><label>Gadget SDK token<input name="sdk" type="password" autocomplete="off" required></label><label>Muse account email address or phone number (with country calling code)<input name="contact" required></label><label>Country code (optional, e.g. JP)<input name="region" maxlength="2"></label>',
     password:
-      '<label>Museのパスワード<input name="value" type="password" autocomplete="current-password" required></label>',
-    otp: '<label>Museから届いた確認コード<input name="value" autocomplete="one-time-code" required></label>',
+      '<label>Muse password<input name="value" type="password" autocomplete="current-password" required></label>',
+    otp: '<label>Verification code from Muse<input name="value" autocomplete="one-time-code" required></label>',
     two_factor:
-      '<label>二段階認証コード<input name="value" autocomplete="one-time-code" required></label>',
+      '<label>Two-factor authentication code<input name="value" autocomplete="one-time-code" required></label>',
   };
   const end =
     stage === "done"
-      ? "認証情報を保存しました。この画面は閉じて構いません。"
+      ? "Credentials saved. You can close this page."
       : stage === "manual_check"
-        ? "Muse側で追加の本人確認が必要です。公式サイトで確認を完了してから、やり直してください。"
-        : "認証を終了しました。ターミナルからやり直してください。";
-  return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muse Gadget 初回認証</title><style>body{font:16px system-ui;max-width:36rem;margin:3rem auto;padding:0 1rem;color-scheme:light dark}label{display:block;margin:1rem 0}input{display:block;width:100%;box-sizing:border-box;padding:.65rem;font:inherit}button{font:inherit;padding:.6rem 1rem}</style><h1>Muse Gadget 初回認証</h1>${error ? `<p role="alert">${error}</p>` : ""}${fields[stage] ? `<form method="post" action="/step">${fields[stage]}<button>続行</button></form>` : `<p>${end}</p>`}</html>`;
+        ? "Muse requires additional identity verification. Complete it on the official website, then try again."
+        : "The authentication session has ended. Restart it from the terminal.";
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muse Gadget Setup</title><style>body{font:16px system-ui;max-width:36rem;margin:3rem auto;padding:0 1rem;color-scheme:light dark}label{display:block;margin:1rem 0}input{display:block;width:100%;box-sizing:border-box;padding:.65rem;font:inherit}button{font:inherit;padding:.6rem 1rem}</style><h1>Muse Gadget Setup</h1>${error ? `<p role="alert">${error}</p>` : ""}${fields[stage] ? `<form method="post" action="/step">${fields[stage]}<button>Continue</button></form>` : `<p>${end}</p>`}</html>`;
 }
 
 async function main() {
@@ -92,7 +92,7 @@ async function main() {
   });
   if (existing) {
     console.error(
-      "保存先はすでに存在します。未作成の別のディレクトリを指定してください。",
+      "The destination already exists. Choose a directory that does not exist yet.",
     );
     process.exitCode = 1;
     return;
@@ -103,7 +103,7 @@ async function main() {
   } catch (error) {
     if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
     console.error(
-      "認証用のnpm依存が見つかりません。README.mdの初回認証の準備手順を確認してください。",
+      "Authentication dependencies are missing. See the initial setup instructions in README.md.",
     );
     process.exitCode = 1;
     return;
@@ -135,8 +135,9 @@ async function main() {
     };
     const reject = (message) => respond(403, page("error", message));
     if (req.headers.host !== host)
-      return reject("ターミナルに表示されたアドレスを使ってください。");
-    if (Date.now() >= expiresAt) return reject("認証の有効時間が切れました。");
+      return reject("Use the address shown in the terminal.");
+    if (Date.now() >= expiresAt)
+      return reject("The authentication session has expired.");
     if (!opened && req.method === "GET" && req.url === `/start/${secret}`) {
       opened = true;
       res.writeHead(303, {
@@ -147,14 +148,14 @@ async function main() {
       return res.end();
     }
     if (!req.headers.cookie?.split(/;\s*/).includes(cookie))
-      return reject("認証セッションがありません。");
+      return reject("No authentication session found.");
     if (req.method === "GET" && req.url === "/")
       return respond(200, page(done ? "done" : login.stage));
     if (req.method !== "POST" || req.url !== "/step")
-      return reject("認証画面の「続行」ボタンから送信してください。");
+      return reject("Use the Continue button on the authentication page to submit the form.");
     if (req.headers.origin !== origin)
       return reject(
-        "ブラウザが送信元を通知しなかったか、送信元が認証画面と一致しません。",
+        "The browser did not send an origin, or the origin does not match the authentication page.",
       );
     if (
       busy ||
@@ -165,7 +166,7 @@ async function main() {
     try {
       const input = await form(req);
       if (Date.now() >= expiresAt)
-        return reject("認証の有効時間が切れました。");
+        return reject("The authentication session has expired.");
       if (login.stage === "contact") {
         const token = input.get("sdk")?.trim();
         const contact = input.get("contact")?.trim();
@@ -181,7 +182,7 @@ async function main() {
             400,
             page(
               "contact",
-              "SDKトークン、連絡先、国コードを確認してください。",
+              "Check the SDK token, contact details, and country code.",
             ),
           );
         }
@@ -189,14 +190,14 @@ async function main() {
       } else {
         const value = input.get("value");
         if (!value || value.length > 1024)
-          return respond(400, page(login.stage, "入力を確認してください。"));
+          return respond(400, page(login.stage, "Check the information you entered."));
         const result = await login.submit(value);
         if (result) {
           if (Date.now() >= expiresAt)
-            return reject("認証の有効時間が切れました。");
+            return reject("The authentication session has expired.");
           await saveState(directory, result.device, result.tokens);
           done = true;
-          console.log(`Muse端末の認証情報を保存しました: ${directory}`);
+          console.log(`Muse device credentials saved to: ${directory}`);
           res.once("finish", () => server.close());
         }
       }
@@ -204,10 +205,10 @@ async function main() {
     } catch (error) {
       const message =
         error?.code === "EEXIST"
-          ? "保存先はすでに存在します。別の保存先で起動してください。"
+          ? "The destination already exists. Restart with a different destination."
           : error instanceof MuseHttpError
-            ? `Muse認証に失敗しました（${error.operation}: HTTP ${error.status}）。`
-            : "認証または保存に失敗しました。";
+            ? `Muse authentication failed (${error.operation}: HTTP ${error.status}).`
+            : "Could not authenticate or save credentials.";
       return respond(400, page(login.stage, message));
     } finally {
       busy = false;
@@ -216,7 +217,7 @@ async function main() {
   server.requestTimeout = 30_000;
   server.listen(0, "127.0.0.1", () => {
     console.log(
-      `このPCのブラウザで開いてください（10分間有効・共有禁止）: http://127.0.0.1:${server.address().port}/start/${secret}`,
+      `Open this URL in a browser on this computer (valid for 10 minutes; do not share): http://127.0.0.1:${server.address().port}/start/${secret}`,
     );
   });
   setTimeout(() => {
@@ -230,7 +231,7 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   main().catch(() => {
-    console.error("ブラウザ認証ツールを起動できませんでした。");
+    console.error("Could not start the browser authentication tool.");
     process.exitCode = 1;
   });
 }

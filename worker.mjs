@@ -65,7 +65,9 @@ export class MuseForwarder extends DurableObject {
       while ((event = this.#queue.next())) {
         let retry;
         try {
-          retry = await forwardEvent(event, delivery, session, token);
+          retry = await forwardEvent(event, delivery, session, token, {
+            prompt: this.env.MUSE_SLACK_PROMPT,
+          });
         } catch {
           console.error({
             event: "muse_delivery",

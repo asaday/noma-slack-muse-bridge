@@ -18,7 +18,7 @@ const event = {
   type: "message",
   channel: "C111",
   user: "U123",
-  text: "こんにちは",
+  text: "\u3053\u3093\u306b\u3061\u306f",
   ts: "123.456789",
 };
 const body = { team_id: "T123", event_id: "Ev123", event };

@@ -5,7 +5,7 @@ const WEB = "https://muse.ai";
 const DEVICE = "https://hatch-api.meta.ai";
 const ACCOUNT = "https://api.muse.ai";
 const MAX_RESPONSE = 64 * 1024;
-const invalid = () => new Error("Muse APIの応答形式が不正です。");
+const invalid = () => new Error("Unexpected Muse API response format.");
 
 export class MuseHttpError extends Error {
   constructor(status, operation) {

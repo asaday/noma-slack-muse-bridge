@@ -17,7 +17,7 @@ const body = {
     channel: "C123",
     user: "U123",
     ts: "1.000001",
-    text: "こんにちは",
+    text: "\u3053\u3093\u306b\u3061\u306f",
   },
 };
 
@@ -64,7 +64,7 @@ test("verifies the raw Slack bytes and only enqueues allowed message events", as
     200,
   );
   assert.equal(events.length, 1);
-  assert.equal(JSON.parse(events[0].message).text, "こんにちは");
+  assert.equal(JSON.parse(events[0].message).text, "\u3053\u3093\u306b\u3061\u306f");
   assert.equal(
     (await slackWebhook(signed(raw, { sent: JSON.stringify(body) }), options))
       .status,

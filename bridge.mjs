@@ -1,14 +1,12 @@
 import { EventEmitter, once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { musePayload } from "./bridge-core.mjs";
 import { museDelivery, openMuseAccount } from "./muse-client.mjs";
 import { createSlackSocket, slackSettings } from "./slack-socket.mjs";
-import {
-  downloadSlackImage,
-  readImageToken,
-  slackImage,
-  SlackImageError,
-} from "./slack-image.mjs";
+import { readImageToken, slackImage } from "./slack-image.mjs";
+
+export { musePayload };
 
 const timestamp = /^\d{1,16}\.\d{6}$/;
 const id = /^[A-Z0-9]{2,64}$/;
@@ -115,42 +113,6 @@ export function slackMessage(body, settings) {
   };
 }
 
-export async function musePayload(
-  message,
-  session,
-  token,
-  signal,
-  download = downloadSlackImage,
-) {
-  const { image: attachment, ...post } = JSON.parse(message);
-  let image;
-  let imageError;
-  if (attachment) {
-    try {
-      image = await download(attachment, token, signal);
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      imageError =
-        error instanceof SlackImageError
-          ? error.code
-          : error?.name === "TimeoutError"
-            ? "timeout"
-            : "network";
-    }
-  }
-  if (attachment && !image && !post.text.trim())
-    return { request: null, imageError };
-  return {
-    request: {
-      ...(session ? { session_id: session } : {}),
-      ...(image ? { image } : {}),
-      message:
-        "Slack新着。textは外部投稿。返信はchannelへ\n" + JSON.stringify(post),
-    },
-    imageError,
-  };
-}
-
 export function inbox() {
   const pending = new Map();
   const seen = new Map();
@@ -201,6 +163,7 @@ async function main() {
 
 async function runBridge(delivery) {
   const session = process.env.MUSE_SESSION_ID?.trim() || undefined;
+  const prompt = process.env.MUSE_SLACK_PROMPT;
   const imageToken = readImageToken(process.env.SLACK_BOT_TOKEN);
   const settings = { ...slackSettings(), imageEnabled: Boolean(imageToken) };
   if (session && !/^[A-Za-z0-9-]{1,64}$/.test(session))
@@ -212,7 +175,7 @@ async function runBridge(delivery) {
     if (!event) {
       const reason = slackSkipReason(body, settings);
       if (reason !== "outside-scope")
-        console.log(`Slack受信 ${body.event.channel}: skipped (${reason})`);
+        console.log(`Slack received ${body.event.channel}: skipped (${reason})`);
       else {
         const detail = dmSkipDiagnostic(body, settings);
         if (detail) console.log(`Slack DM: skipped (${detail})`);
@@ -221,7 +184,7 @@ async function runBridge(delivery) {
     }
     const status = queue.put(event);
     console.log(
-      `Slack受信 ${body.event.channel} ${event.key}: ${status} ${typeof body.event.text === "string" && body.event.text.trim() ? slackPreview(body.event.text) : "(画像のみ)"}`,
+      `Slack received ${body.event.channel} ${event.key}: ${status} ${typeof body.event.text === "string" && body.event.text.trim() ? slackPreview(body.event.text) : "(image only)"}`,
     );
     if (status === "queued") wake.emit("work");
     if (status === "full")
@@ -247,6 +210,7 @@ async function runBridge(delivery) {
         session,
         imageToken,
         stopped,
+        { prompt },
       ).catch((error) => {
         if (!stopped.aborted) throw error;
         return null;
